@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HTML Table Formatter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181c27;
+      --surface-2: #1e2333;
+      --border: #2a3045;
+      --accent: #4f8ef7;
+      --accent-glow: rgba(79,142,247,0.18);
+      --accent-2: #f7794f;
+      --green: #3ecf8e;
+      --ink: #e8eaf0;
+      --muted: #7a849a;
+      --shadow: rgba(0,0,0,0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 28px 32px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+    }
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.3px;
+      color: #fff;
+    }
+    header p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ── Layout ── */
+    main {
+      display: grid;
+      grid-template-columns: 320px minmax(0,1fr);
+      gap: 0;
+      height: calc(100vh - 73px);
+    }
+
+    /* ── Left sidebar ── */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-inner {
+      overflow-y: auto;
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .sidebar-inner::-webkit-scrollbar { width: 4px; }
+    .sidebar-inner::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-inner::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── File upload ── */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    .upload-zone:hover {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+    .upload-zone input {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-icon { font-size: 24px; margin-bottom: 6px; }
+    .upload-text { font-size: 13px; color: var(--muted); }
+    .upload-text strong { color: var(--accent); }
+
+    #fileStatus {
+      font-size: 12px;
+      color: var(--green);
+      min-height: 16px;
+    }
+
+    /* ── Sliders ── */
+    .slider-group { display: grid; gap: 10px; }
+
+    .slider-item { display: grid; gap: 6px; }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .value-pill {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      min-width: 46px;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--border);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* ── Print options ── */
+    .print-options { display: grid; gap: 10px; }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .toggle-row span { color: var(--ink); }
+    .toggle-row small { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .toggle-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 38px; height: 22px;
+      flex-shrink: 0;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      position: absolute; inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle-track::after {
+      content: '';
+      position: absolute;
+      left: 3px; top: 3px;
+      width: 16px; height: 16px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .toggle input:checked + .toggle-track { background: var(--accent); }
+    .toggle input:checked + .toggle-track::after { transform: translateX(16px); }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* ── Columns list ── */
+    .columns-list {
+      display: grid;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .columns-list::-webkit-scrollbar { width: 4px; }
+    .columns-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .col-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .col-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* checkbox */
+    input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: var(--surface);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4l3 3 5-6' stroke='white' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 10px;
+    }
+
+    /* ── Actions ── */
+    .actions {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    button:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    #warnings {
+      font-size: 11px;
+      color: var(--accent-2);
+      padding: 0 20px 10px;
+      min-height: 14px;
+    }
+
+    /* ── Preview ── */
+    .preview-panel {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .preview-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preview-header strong {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .preview-badge {
+      font-size: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      color: var(--muted);
+    }
+
+    .preview-area {
+      flex: 1;
+      overflow: auto;
+      padding: 20px;
+    }
+
+    .preview-area::-webkit-scrollbar { width: 6px; height: 6px; }
+    .preview-area::-webkit-scrollbar-track { background: transparent; }
+    .preview-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .preview-area table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .preview-area th,
+    .preview-area td {
+      border: 1px solid #333;
+      font-size: 11px;
+    }
+    .preview-area th {
+      background: #FFC000;
+      color: #000;
+    }
+
+    .preview-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .preview-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 14px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .empty-icon { font-size: 40px; opacity: 0.4; }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; height: auto; }
+      .preview-panel { min-height: 400px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚙ Table Formatter</h1>
+    <p>Upload → adjust columns & padding → download print-ready HTML</p>
+  </header>
+
+  <main>
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+      <div class="sidebar-inner">
+
+        <!-- File upload -->
+        <div class="card">
+          <div class="card-title">Source File</div>
+          <div class="upload-zone">
+            <input id="fileInput" type="file" accept=".html,.htm" />
+            <div class="upload-icon">📂</div>
+            <div class="upload-text"><strong>Click to upload</strong> .html or .htm</div>
+          </div>
+          <div id="fileStatus"></div>
+        </div>
+
+        <!-- Layout sliders -->
+        <div class="card">
+          <div class="card-title">Layout</div>
+          <div class="slider-group">
+            <div class="slider-item">
+              <div class="slider-label-row">
+                <span>Table width</span>
+                <span id="tableWidthValue" class="value-pill">1000px</span>
+              </div>
+              <input id="tableWidth" type="range" min="400" max="2000" step="10" value="1000" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-label-row">
+                <span>Header padding</span>
+                <span id="headerPaddingValue" class="value-pill">10px</span>
+              </div>
+              <input id="headerPadding" type="range" min="2" max="30" step="1" value="10" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-label-row">
+                <span>Cell padding</span>
+                <span id="cellPaddingValue" class="value-pill">8px</span>
+              </div>
+              <input id="cellPadding" type="range" min="2" max="30" step="1" value="8" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-label-row">
+                <span>Text alignment</span>
+              </div>
+              <select id="textAlign">
+                <option value="left">Left</option>
+                <option value="center" selected>Center</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Print CSS options -->
+        <div class="card">
+          <div class="card-title">🖨 Print Settings (injected on download)</div>
+          <div class="print-options">
+
+            <div class="toggle-row">
+              <div class="toggle-wrap">
+                <span>Inject print CSS</span>
+                <small>Adds @media print rules for compact output</small>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="injectPrint" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="slider-label-row">
+              <span style="font-size:12px;">Paper size</span>
+            </div>
+            <select id="paperSize">
+              <option value="A4 landscape">A4 Landscape</option>
+              <option value="A3 landscape" selected>A3 Landscape ✓ recommended</option>
+              <option value="A3 portrait">A3 Portrait</option>
+              <option value="letter landscape">Letter Landscape</option>
+            </select>
+
+            <div class="slider-item">
+              <div class="slider-label-row">
+                <span>Print font size</span>
+                <span id="printFontValue" class="value-pill">7px</span>
+              </div>
+              <input id="printFont" type="range" min="5" max="12" step="1" value="7" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-label-row">
+                <span>Print cell padding</span>
+                <span id="printPaddingValue" class="value-pill">2px</span>
+              </div>
+              <input id="printPadding" type="range" min="1" max="8" step="1" value="2" />
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-wrap">
+                <span>Hide TOC on print</span>
+                <small>Removes table-of-contents section</small>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="hideToc" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-wrap">
+                <span>Override row heights</span>
+                <small>Removes inline height: 28px on rows</small>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="overrideRowHeight" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-wrap">
+                <span>Compact print mode</span>
+                <small>Forces tighter fonts & padding to reduce pages</small>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="compactPrint" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-wrap">
+                <span>Repeat headers on each page</span>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="repeatHeaders" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Columns -->
+        <div class="card">
+          <div class="card-title">Columns</div>
+          <div id="columns" class="columns-list">
+            <div style="font-size:12px;color:var(--muted);">Load a file to see columns.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div id="warnings"></div>
+
+      <div class="actions">
+        <button id="downloadBtn" class="btn-primary" disabled>
+          ⬇ Download Print-Ready HTML
+        </button>
+        <button id="resetBtn" class="btn-secondary" disabled>↺ Reset</button>
+        <button id="previewPrintBtn" class="btn-secondary" disabled title="Open in new tab and press Ctrl+P">🖨 Preview Print</button>
+      </div>
+    </aside>
+
+    <!-- ── Preview ── -->
+    <section class="preview-panel">
+      <div class="preview-header">
+        <strong>Preview</strong>
+        <span class="preview-badge">First 5 rows · First table</span>
+      </div>
+      <div class="preview-area" id="preview">
+        <div class="empty-state">
+          <div class="empty-icon">📊</div>
+          <span>Upload an HTML file to see a preview</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const fileStatus = document.getElementById("fileStatus");
+    const columnsEl = document.getElementById("columns");
+    const previewEl = document.getElementById("preview");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const previewPrintBtn = document.getElementById("previewPrintBtn");
+    const warningsEl = document.getElementById("warnings");
+
+    const tableWidth = document.getElementById("tableWidth");
+    const tableWidthValue = document.getElementById("tableWidthValue");
+    const headerPadding = document.getElementById("headerPadding");
+    const headerPaddingValue = document.getElementById("headerPaddingValue");
+    const cellPadding = document.getElementById("cellPadding");
+    const cellPaddingValue = document.getElementById("cellPaddingValue");
+    const textAlignSelect = document.getElementById("textAlign");
+
+    const injectPrintChk = document.getElementById("injectPrint");
+    const paperSizeSel = document.getElementById("paperSize");
+    const printFontRange = document.getElementById("printFont");
+    const printFontValue = document.getElementById("printFontValue");
+    const printPaddingRange = document.getElementById("printPadding");
+    const printPaddingValue = document.getElementById("printPaddingValue");
+    const hideTocChk = document.getElementById("hideToc");
+    const overrideRowHeightChk = document.getElementById("overrideRowHeight");
+    const compactPrintChk = document.getElementById("compactPrint");
+    const repeatHeadersChk = document.getElementById("repeatHeaders");
+
+    let originalHtml = "";
+    let originalDoc = null;
+    let currentDoc = null;
+    let globalState = null;
+    let tableLabels = [];
+    let previewTables = [];
+    const PREVIEW_ROW_LIMIT = 5;
+    const PREVIEW_TABLE_LIMIT = 1;
+    const parser = new DOMParser();
+
+    function getPrintSettings() {
+      return {
+        inject: injectPrintChk.checked,
+        paperSize: paperSizeSel.value,
+        fontSize: parseInt(printFontRange.value, 10),
+        cellPadding: parseInt(printPaddingRange.value, 10),
+        hideToc: hideTocChk.checked,
+        overrideRowHeight: overrideRowHeightChk.checked,
+        compact: compactPrintChk.checked,
+        repeatHeaders: repeatHeadersChk.checked,
+      };
+    }
+
+    function buildPrintCSS(ps) {
+      if (!ps.inject) return "";
+      const compact = ps.compact;
+      const fontSize = compact ? Math.min(ps.fontSize, 6) : ps.fontSize;
+      const cellPadding = compact ? Math.min(ps.cellPadding, 1) : ps.cellPadding;
+      const lineHeight = compact ? 1.0 : 1.1;
+      const pageMargin = compact ? "2mm 4mm" : "4mm 6mm";
+      const sectionMargin = compact ? "2px 0" : "4px 0";
+      const headerPad = Math.max(1, cellPadding - 1);
+      return `
+<style id="print-injected">
+@media print {
+  @page {
+    size: ${ps.paperSize};
+    margin: ${pageMargin};
+  }
+  body {
+    background-color: white !important;
+    padding: 0 !important;
+    font-size: ${fontSize}px !important;
+    line-height: ${lineHeight} !important;
+  }
+  .container {
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+  }
+  ${ps.hideToc ? `.toc { display: none !important; }` : `.toc { page-break-after: always; }`}
+  table {
+    font-size: ${fontSize}px !important;
+    table-layout: fixed !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+  }
+  th {
+    font-size: ${fontSize}px !important;
+    padding: ${cellPadding}px ${headerPad}px !important;
+    line-height: ${lineHeight} !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  td {
+    font-size: ${fontSize}px !important;
+    padding: ${cellPadding}px ${headerPad}px !important;
+    line-height: ${lineHeight} !important;
+  }
+  ${ps.overrideRowHeight ? `tr { height: auto !important; min-height: unset !important; }` : ""}
+  .subproduct-section {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    break-before: auto !important;
+    break-after: auto !important;
+    margin: ${sectionMargin} !important;
+    border: 1px solid #000 !important;
+  }
+  .subproduct-header {
+    font-size: ${fontSize + 1}px !important;
+    padding: ${compact ? 2 : 4}px !important;
+    margin: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  ${ps.repeatHeaders ? `thead { display: table-header-group !important; }` : ""}
+  .page-title {
+    font-size: ${fontSize + 2}px !important;
+    padding: ${compact ? 2 : 4}px !important;
+    margin: 0 0 ${compact ? 2 : 4}px 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+</style>`;
+    }
+
+    function setSliderText(el, value, suffix = "px") {
+      el.textContent = `${value}${suffix}`;
+    }
+
+    function clearUI() {
+      columnsEl.innerHTML = '<div style="font-size:12px;color:var(--muted);">Load a file to see columns.</div>';
+      previewEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><span>Upload an HTML file to see a preview</span></div>';
+      warningsEl.textContent = "";
+      downloadBtn.disabled = true;
+      resetBtn.disabled = true;
+      previewPrintBtn.disabled = true;
+    }
+
+    function extractColumnNames(table) {
+      const headerRow = table.querySelector("thead tr") || table.querySelector("tr");
+      if (!headerRow) return [];
+      return Array.from(headerRow.children).map((cell, index) => {
+        const name = cell.textContent.trim();
+        return name || `Column ${index + 1}`;
+      });
+    }
+
+    function getTableLabel(table, index) {
+      const section = table.closest(".subproduct-section");
+      const header = section?.querySelector(".subproduct-header");
+      if (header?.textContent.trim()) return header.textContent.trim();
+      const caption = table.querySelector("caption");
+      if (caption?.textContent.trim()) return caption.textContent.trim();
+      return `Table ${index + 1}`;
+    }
+
+    function mergeColumnNames(tables) {
+      const headerLists = tables.map(extractColumnNames);
+      const maxLength = headerLists.reduce((max, list) => Math.max(max, list.length), 0);
+      return Array.from({ length: maxLength }, (_, index) => {
+        for (const list of headerLists) {
+          const name = list[index];
+          if (name?.trim()) return name.trim();
+        }
+        return `Column ${index + 1}`;
+      });
+    }
+
+    function createDefaultState(tables) {
+      const columns = mergeColumnNames(tables);
+      return {
+        columns,
+        columnSettings: columns.map(() => ({ enabled: true, width: 140 })),
+        tableWidthPx: 1000,
+        headerPaddingPx: 10,
+        cellPaddingPx: 8,
+        textAlign: "center",
+      };
+    }
+
+    function buildColumnControls(state) {
+      columnsEl.innerHTML = "";
+      state.columns.forEach((name, index) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "col-row";
+
+        const header = document.createElement("div");
+        header.className = "col-header";
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "col-name";
+        nameEl.title = name;
+        nameEl.textContent = name;
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = state.columnSettings[index].enabled;
+        checkbox.addEventListener("change", (e) => {
+          state.columnSettings[index].enabled = e.target.checked;
+          applyChanges();
+        });
+
+        header.appendChild(nameEl);
+        header.appendChild(checkbox);
+
+        const sliderRow = document.createElement("div");
+        sliderRow.style.cssText = "display:grid;grid-template-columns:1fr 50px;gap:8px;align-items:center;";
+
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = "60"; slider.max = "500"; slider.step = "10";
+        slider.value = state.columnSettings[index].width;
+
+        const val = document.createElement("span");
+        val.className = "value-pill";
+        val.style.fontSize = "10px";
+        val.textContent = `${slider.value}px`;
+
+        slider.addEventListener("input", (e) => {
+          const w = parseInt(e.target.value, 10);
+          state.columnSettings[index].width = w;
+          val.textContent = `${w}px`;
+          applyLivePreview();
+        });
+        slider.addEventListener("change", () => applyChanges());
+
+        sliderRow.appendChild(slider);
+        sliderRow.appendChild(val);
+        wrapper.appendChild(header);
+        wrapper.appendChild(sliderRow);
+        columnsEl.appendChild(wrapper);
+      });
+    }
+
+    function detectColspan(table) {
+      return table.querySelectorAll("td[colspan], th[colspan]").length > 0;
+    }
+
+    function getColumnCount(table) {
+      const headerRow = table.querySelector("thead tr") || table.querySelector("tr");
+      return headerRow ? headerRow.children.length : 0;
+    }
+
+    function applyPadding(table, state) {
+      table.querySelectorAll("th").forEach(c => {
+        c.style.padding = `${state.headerPaddingPx}px`;
+        c.style.textAlign = state.textAlign;
+        c.style.verticalAlign = "middle";
+        c.style.whiteSpace = "normal";
+        c.style.wordBreak = "break-word";
+        c.style.overflowWrap = "anywhere";
+      });
+      table.querySelectorAll("td").forEach(c => {
+        c.style.padding = `${state.cellPaddingPx}px`;
+        c.style.textAlign = state.textAlign;
+        c.style.verticalAlign = "middle";
+        c.style.whiteSpace = "normal";
+        c.style.wordBreak = "break-word";
+        c.style.overflowWrap = "anywhere";
+      });
+    }
+
+    function clearInlineWidths(table) {
+      table.querySelectorAll("th, td").forEach(c => {
+        c.style.width = ""; c.style.minWidth = ""; c.style.maxWidth = "";
+        c.removeAttribute("width");
+      });
+    }
+
+    function applyColumnRemoval(table, state) {
+      Array.from(table.querySelectorAll("tr")).forEach(row => {
+        const cells = Array.from(row.children);
+        for (let i = cells.length - 1; i >= 0; i--) {
+          if (!state.columnSettings[i]?.enabled) cells[i].remove();
+        }
+      });
+    }
+
+    function applyColumnWidths(table, state) {
+      const remaining = getColumnCount(table);
+      if (!remaining) return;
+      const colgroup = document.createElement("colgroup");
+      let added = 0;
+      state.columnSettings.forEach(setting => {
+        if (!setting.enabled || added >= remaining) return;
+        const col = document.createElement("col");
+        col.style.width = `${setting.width}px`;
+        colgroup.appendChild(col);
+        added++;
+      });
+      if (colgroup.children.length) {
+        table.querySelector("colgroup")?.remove();
+        table.insertBefore(colgroup, table.firstChild);
+      }
+    }
+
+    function serializeDoc(doc) {
+      return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
+    }
+
+    function applyStateToTable(table, state) {
+      table.style.width = "100%";
+      table.style.maxWidth = `${state.tableWidthPx}px`;
+      table.style.margin = "0 auto";
+      table.style.borderCollapse = "collapse";
+      table.style.tableLayout = "fixed";
+      applyPadding(table, state);
+      applyColumnRemoval(table, state);
+      clearInlineWidths(table);
+      applyColumnWidths(table, state);
+    }
+
+    function applySectionSizing(doc, state) {
+      doc.querySelectorAll(".subproduct-section, .toc").forEach(el => {
+        el.style.width = "100%";
+        el.style.maxWidth = `${state.tableWidthPx}px`;
+        el.style.marginLeft = "auto";
+        el.style.marginRight = "auto";
+      });
+    }
+
+    function getFreshDoc() {
+      if (originalDoc) return originalDoc.cloneNode(true);
+      if (!originalHtml) return null;
+      return parser.parseFromString(originalHtml, "text/html");
+    }
+
+    function trimTableForPreview(table) {
+      const cloned = table.cloneNode(true);
+      const tbodies = Array.from(cloned.querySelectorAll("tbody"));
+      if (tbodies.length > 0) {
+        tbodies.forEach(tbody => {
+          Array.from(tbody.querySelectorAll("tr")).slice(PREVIEW_ROW_LIMIT).forEach(r => r.remove());
+        });
+        return cloned;
+      }
+      const thead = cloned.querySelector("thead");
+      const rows = Array.from(cloned.querySelectorAll("tr"));
+      let startIndex = 0;
+      if (thead) {
+        const headerRow = thead.querySelector("tr");
+        if (headerRow) startIndex = rows.indexOf(headerRow) + 1;
+      }
+      rows.slice(startIndex + PREVIEW_ROW_LIMIT).forEach(r => r.remove());
+      return cloned;
+    }
+
+    function buildPreviewFromDoc(doc) {
+      previewEl.innerHTML = "";
+      previewTables = [];
+      const tables = Array.from(doc.querySelectorAll("table"));
+      if (!tables.length) {
+        previewEl.textContent = "No table found.";
+        return;
+      }
+      tables.slice(0, PREVIEW_TABLE_LIMIT).forEach((table, index) => {
+        const title = document.createElement("div");
+        title.className = "preview-title";
+        title.textContent = tableLabels[index] || `Table ${index + 1}`;
+        const clonedTable = trimTableForPreview(table);
+        previewTables.push(clonedTable);
+        previewEl.appendChild(title);
+        previewEl.appendChild(clonedTable);
+      });
+      const note = document.createElement("div");
+      note.className = "preview-note";
+      note.textContent = `Showing first ${PREVIEW_ROW_LIMIT} rows from table 1 of ${tables.length}. Download to see all.`;
+      previewEl.appendChild(note);
+    }
+
+    function applyLivePreview() {
+      if (!globalState || previewTables.length === 0) return;
+      previewTables.forEach(table => {
+        table.style.width = "100%";
+        table.style.maxWidth = `${globalState.tableWidthPx}px`;
+        table.style.margin = "0 auto";
+        table.style.borderCollapse = "collapse";
+        table.style.tableLayout = "fixed";
+        applyPadding(table, globalState);
+        clearInlineWidths(table);
+        applyColumnWidths(table, globalState);
+      });
+    }
+
+    function applyChanges() {
+      if (!globalState) return;
+      const freshDoc = getFreshDoc();
+      if (!freshDoc) return;
+      currentDoc = freshDoc;
+      applySectionSizing(currentDoc, globalState);
+      Array.from(currentDoc.querySelectorAll("table")).forEach(table => {
+        applyStateToTable(table, globalState);
+      });
+      buildPreviewFromDoc(currentDoc);
+      downloadBtn.disabled = false;
+      resetBtn.disabled = false;
+      previewPrintBtn.disabled = false;
+    }
+
+    function resetAll() {
+      if (!globalState) return;
+      globalState.columnSettings = globalState.columns.map(() => ({ enabled: true, width: 140 }));
+      globalState.tableWidthPx = 1000;
+      globalState.headerPaddingPx = 10;
+      globalState.cellPaddingPx = 8;
+      globalState.textAlign = "center";
+      tableWidth.value = 1000;
+      headerPadding.value = 10;
+      cellPadding.value = 8;
+      textAlignSelect.value = "center";
+      setSliderText(tableWidthValue, 1000);
+      setSliderText(headerPaddingValue, 10);
+      setSliderText(cellPaddingValue, 8);
+      buildColumnControls(globalState);
+      applyChanges();
+    }
+
+    // ── File load ──
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) { clearUI(); return; }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        originalHtml = String(ev.target.result || "");
+        originalDoc = parser.parseFromString(originalHtml, "text/html");
+        const tables = Array.from(originalDoc.querySelectorAll("table"));
+        if (!tables.length) {
+          fileStatus.textContent = "⚠ No table found.";
+          clearUI(); return;
+        }
+        tableLabels = tables.map(getTableLabel);
+        globalState = createDefaultState(tables);
+        buildColumnControls(globalState);
+        setSliderText(tableWidthValue, globalState.tableWidthPx);
+        setSliderText(headerPaddingValue, globalState.headerPaddingPx);
+        setSliderText(cellPaddingValue, globalState.cellPaddingPx);
+        textAlignSelect.value = globalState.textAlign;
+
+        const warnings = [];
+        if (tables.some(detectColspan)) warnings.push("⚠ Some tables have colspan — column removal may shift merged cells.");
+        const uniqueCounts = new Set(tables.map(getColumnCount).filter(Boolean));
+        if (uniqueCounts.size > 1) warnings.push("ℹ Tables have different column counts.");
+        warningsEl.textContent = warnings.join(" ");
+        fileStatus.textContent = `✓ ${file.name} — ${tables.length} tables found`;
+        applyChanges();
+      };
+      reader.readAsText(file);
+    });
+
+    // ── Sliders ──
+    tableWidth.addEventListener("input", (e) => {
+      if (!globalState) return;
+      globalState.tableWidthPx = parseInt(e.target.value, 10);
+      setSliderText(tableWidthValue, globalState.tableWidthPx);
+      applyLivePreview();
+    });
+    tableWidth.addEventListener("change", () => applyChanges());
+
+    headerPadding.addEventListener("input", (e) => {
+      if (!globalState) return;
+      globalState.headerPaddingPx = parseInt(e.target.value, 10);
+      setSliderText(headerPaddingValue, globalState.headerPaddingPx);
+      applyLivePreview();
+    });
+    headerPadding.addEventListener("change", () => applyChanges());
+
+    cellPadding.addEventListener("input", (e) => {
+      if (!globalState) return;
+      globalState.cellPaddingPx = parseInt(e.target.value, 10);
+      setSliderText(cellPaddingValue, globalState.cellPaddingPx);
+      applyLivePreview();
+    });
+    cellPadding.addEventListener("change", () => applyChanges());
+
+    textAlignSelect.addEventListener("change", (e) => {
+      if (!globalState) return;
+      globalState.textAlign = e.target.value;
+      applyLivePreview();
+      applyChanges();
+    });
+
+    // Print sliders live
+    printFontRange.addEventListener("input", (e) => {
+      setSliderText(printFontValue, e.target.value);
+    });
+    printPaddingRange.addEventListener("input", (e) => {
+      setSliderText(printPaddingValue, e.target.value);
+    });
+
+    // ── Download ──
+    downloadBtn.addEventListener("click", () => {
+      applyChanges();
+      if (!currentDoc) return;
+
+      // Remove any previously injected print style
+      currentDoc.querySelectorAll("#print-injected").forEach(el => el.remove());
+
+      // Inject print CSS into <head>
+      const ps = getPrintSettings();
+      const printCss = buildPrintCSS(ps);
+      if (printCss) {
+        const headEnd = currentDoc.querySelector("head");
+        if (headEnd) {
+          const temp = document.createElement("div");
+          temp.innerHTML = printCss;
+          headEnd.appendChild(temp.firstElementChild);
+        }
+      }
+
+      // Override inline row heights in the DOM if toggled
+      if (ps.overrideRowHeight) {
+        currentDoc.querySelectorAll("tr").forEach(row => {
+          row.style.height = "";
+          row.style.minHeight = "";
+        });
+      }
+
+      const html = serializeDoc(currentDoc);
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "print-ready-table.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // ── Preview Print ──
+    previewPrintBtn.addEventListener("click", () => {
+      applyChanges();
+      if (!currentDoc) return;
+
+      const freshDoc = currentDoc.cloneNode(true);
+      freshDoc.querySelectorAll("#print-injected").forEach(el => el.remove());
+
+      const ps = getPrintSettings();
+      const printCss = buildPrintCSS(ps);
+      if (printCss) {
+        const head = freshDoc.querySelector("head");
+        if (head) {
+          const temp = document.createElement("div");
+          temp.innerHTML = printCss;
+          head.appendChild(temp.firstElementChild);
+        }
+      }
+
+      if (ps.overrideRowHeight) {
+        freshDoc.querySelectorAll("tr").forEach(row => {
+          row.style.height = "";
+          row.style.minHeight = "";
+        });
+      }
+
+      const html = serializeDoc(freshDoc);
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+    });
+
+    resetBtn.addEventListener("click", resetAll);
+  </script>
+</body>
+</html>
